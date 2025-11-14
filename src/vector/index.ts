@@ -103,7 +103,7 @@ const supportedBrowser = checkBrowserFeatures();
 // Load parallelism is based on research in https://github.com/element-hq/element-web/issues/12253
 async function start(): Promise<void> {
     if (shouldPolyFillIntlSegmenter()) {
-        await import(/* webpackChunkName: "intl-segmenter-polyfill" */ "@formatjs/intl-segmenter/polyfill-force");
+        await import(/* webpackChunkName: "intl-segmenter-polyfill" */ "@formatjs/intl-segmenter/polyfill-force" as any);
     }
 
     // load init.ts async so that its code is not executed immediately and we can catch any exceptions
@@ -124,7 +124,7 @@ async function start(): Promise<void> {
     } = await import(
         /* webpackChunkName: "init" */
         /* webpackPreload: true */
-        "./init"
+        "./init.js"
     );
 
     // Now perform the next stage of initialisation. This has its own try/catch in which we render

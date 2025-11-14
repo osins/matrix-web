@@ -13,6 +13,7 @@ import { logger } from "matrix-js-sdk/src/logger";
 
 import { getVectorConfig } from "../getconfig";
 import { MobileAppVariant, mobileApps, updateMobilePage } from "./mobile-apps.ts";
+import { getWellKnownUrl } from "../../utils/WellKnownUtils";
 
 function onBackToElementClick(): void {
     // Cookie should expire in 4 hours
@@ -79,19 +80,28 @@ async function initPage(): Promise<void> {
         }
     }
 
+    console.log("Using serverName:", serverName, wkConfig);
+
     if (serverName) {
         // We also do our own minimal .well-known validation to avoid pulling in the js-sdk
         try {
-            const result = await fetch(`https://${serverName}/.well-known/matrix/client`);
-            const wkConfig = await result.json();
-            if (wkConfig?.["m.homeserver"]) {
-                hsUrl = wkConfig["m.homeserver"]["base_url"];
+            console.log("Using wk config:", config)
 
-                if (wkConfig["m.identity_server"]) {
-                    isUrl = wkConfig["m.identity_server"]["base_url"];
+            const wellKnownUrl = getWellKnownUrl(serverName, wkConfig)
+            console.log("Using well-known URL:", wellKnownUrl)
+
+            const result = await fetch(wellKnownUrl)
+            const wellKnownClient = await result.json()
+            if (wellKnownClient?.["m.homeserver"]) {
+                hsUrl = wellKnownClient["m.homeserver"]["base_url"];
+
+                if (wellKnownClient["m.identity_server"]) {
+                    isUrl = wellKnownClient["m.identity_server"]["base_url"];
                 }
             }
         } catch (e) {
+            console.error(e);
+
             if (wkConfig?.["m.homeserver"]) {
                 hsUrl = wkConfig["m.homeserver"]["base_url"] || undefined;
 

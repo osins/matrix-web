@@ -72,3 +72,38 @@ export function getEmbeddedPagesWellKnown(matrixClient: MatrixClient | undefined
 export function embeddedPagesFromWellKnown(clientWellKnown?: IClientWellKnown): IEmbeddedPagesWellKnown {
     return clientWellKnown?.[EMBEDDED_PAGES_WK_PROPERTY];
 }
+
+/**
+ * Generates the appropriate .well-known/matrix/client URL based on the provided server configuration.
+ * When a base_url is specified in the configuration, it uses the same protocol as the base_url.
+ * Otherwise, it falls back to using the server name with HTTPS.
+ *
+ * @param serverName - The server domain name (used when no base_url is specified)
+ * @param config - The server configuration object that may contain a base_url
+ * @returns string - The constructed .well-known URL
+ */
+export function getWellKnownUrl(serverName: string, config?: any): string {
+    console.log("getWellKnownUrl", serverName, config)
+
+    if (config && config["m.homeserver"] && config["m.homeserver"]["base_url"]) {
+        try {
+            const homeserverBaseUrl = config["m.homeserver"]["base_url"]
+            const urlObj = new URL(homeserverBaseUrl)
+            const protocol = urlObj.protocol // 'http:' or 'https:'
+            const hostname = urlObj.hostname
+            const port = urlObj.port
+            const host = port ? `${hostname}:${port}` : hostname
+
+            // Use the same protocol as specified in base_url for .well-known lookup
+            return `${protocol}//${host}/.well-known/matrix/client`
+        } catch (ex) {
+            console.error("Error parsing base_url:", ex)
+
+            // If the base_url is malformed, fall back to standard discovery
+            return `https://${serverName}/.well-known/matrix/client`
+        }
+    } else {
+        // Standard Matrix discovery using serverName with HTTPS
+        return `https://${serverName}/.well-known/matrix/client`
+    }
+}
